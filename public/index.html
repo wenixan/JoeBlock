@@ -69,7 +69,7 @@ body:after{background:#00eaff14;animation:drift 18s ease-in-out infinite alterna
 .browser-tab:hover{border-color:#27eaff55;color:#fff}.browser-tab.active{color:#f4fbff;background:linear-gradient(120deg,#14202b,#171027);border-color:#26eaff62;box-shadow:inset 0 -2px #25efff,0 0 16px #00eaff12}
 .browser-tab .tab-title{overflow:hidden;text-overflow:ellipsis;flex:1;text-align:left}.browser-tab .tab-close{border:0;background:transparent;color:#8191a9;border-radius:5px;padding:1px 4px;cursor:pointer;font-size:14px}.browser-tab .tab-close:hover{background:#ff3d8a24;color:#ff8ab8}
 .new-tab{flex:0 0 30px;width:30px;height:30px;border:1px solid #25eaff35;border-radius:9px;background:#00eaff0c;color:#69f5ff;font-size:18px;cursor:pointer}
-#webviewStack{position:relative;min-height:480px;background:#03050a}#webviewStack iframe{display:block;width:100%;height:70vh;min-height:480px;border:0;background:#03050a}#webviewStack .web-placeholder{min-height:480px;height:70vh;display:grid;place-items:center;padding:32px;text-align:center;color:#a9bad5;background:radial-gradient(circle at 50% 35%,#00dfff12,transparent 45%),#03050a}#webviewStack .web-placeholder strong{display:block;color:#effaff;font-size:20px;margin-bottom:8px}#webviewStack .web-placeholder button{margin-top:14px;border:1px solid #22eaff55;border-radius:10px;padding:10px 14px;background:#00dfff12;color:#8df7ff;cursor:pointer}
+#webviewStack{position:relative;min-height:480px;background:#03050a}#webviewStack iframe{display:block;width:100%;height:70vh;min-height:480px;border:0;background:#03050a}#webviewStack .embed-help{display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:linear-gradient(100deg,#111522,#171020);border-top:1px solid #25eaff35;color:#b9c8df;font-size:11px}#webviewStack .embed-help.visible{display:flex}#webviewStack .embed-help strong{display:block;color:#f1f7ff;font-size:12px;margin-bottom:3px}#webviewStack .embed-help button{flex:0 0 auto;border:1px solid #25eaff55;border-radius:9px;padding:8px 11px;background:#00dfff12;color:#8df7ff;cursor:pointer}#webviewStack .web-placeholder{min-height:480px;height:70vh;display:grid;place-items:center;padding:32px;text-align:center;color:#a9bad5;background:radial-gradient(circle at 50% 35%,#00dfff12,transparent 45%),#03050a}#webviewStack .web-placeholder strong{display:block;color:#effaff;font-size:20px;margin-bottom:8px}#webviewStack .web-placeholder button{margin-top:14px;border:1px solid #22eaff55;border-radius:10px;padding:10px 14px;background:#00dfff12;color:#8df7ff;cursor:pointer}
 #browserPane.viewer-fullscreen{position:fixed;z-index:99999;inset:0;margin:0;border-radius:0;border:0;background:#03050a;display:flex;flex-direction:column;box-shadow:none}
 #browserPane.viewer-fullscreen #webviewStack{flex:1;min-height:0}#browserPane.viewer-fullscreen #webviewStack iframe{height:100%;min-height:0;flex:1}#browserPane.viewer-fullscreen #webviewStack .web-placeholder{height:100%;min-height:0}
 #browserPane.viewer-fullscreen #browserHead{padding:12px 18px}#browserPane.viewer-fullscreen #tabBar{padding:9px 14px}
@@ -183,19 +183,21 @@ function createTab(activate=true){
   const id=nextTabId++;
   const frame=document.createElement('iframe');frame.className='joeblock-frame';frame.title='Website viewer';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture';frame.src='about:blank';frame.hidden=true;
   const placeholder=document.createElement('div');placeholder.className='web-placeholder';placeholder.innerHTML='<div><strong>JoeBlock web viewer</strong><span>This website may block embedded viewing. You can still open it in a new browser tab.</span><br><button type="button">Open website in browser ↗</button></div>';placeholder.hidden=true;placeholder.querySelector('button').addEventListener('click',()=>{const t=tabs.find(x=>x.id===id);if(t&&t.url&&t.url!=='about:blank')window.open(t.url,'_blank','noopener,noreferrer')});
-  const tab={id,url:'about:blank',title:'New tab',view:frame,placeholder,history:[],historyIndex:-1};
+  const help=document.createElement('div');help.className='embed-help';help.innerHTML='<div><strong>Page not showing?</strong><span>Some websites block embedded viewing. Open the site in a regular browser tab instead.</span></div><button type="button">Open in browser ↗</button>';
+  help.querySelector('button').addEventListener('click',()=>{const t=tabs.find(x=>x.id===id);if(t&&t.url&&t.url!=='about:blank')window.open(t.url,'_blank','noopener,noreferrer')});
+  const tab={id,url:'about:blank',title:'New tab',view:frame,placeholder,help,helpTimer:null,history:[],historyIndex:-1};
   frame.addEventListener('load',()=>{if(tab.id===activeTabId){$('currentUrl').textContent=prettyUrl(tab.url)||'New tab';updateViewerNav()}});
-  stack.append(frame,placeholder);tabs.push(tab);renderTabs();if(activate)switchTab(id);return tab;
+  stack.append(frame,placeholder,help);tabs.push(tab);renderTabs();if(activate)switchTab(id);return tab;
 }
 function switchTab(id){
   const tab=tabs.find(t=>t.id===id);if(!tab)return;
-  activeTabId=id;tabs.forEach(t=>{t.view.hidden=t.id!==id;t.placeholder.hidden=true});currentTarget=tab.url;
+  activeTabId=id;tabs.forEach(t=>{t.view.hidden=t.id!==id;t.placeholder.hidden=true;t.help.classList.toggle('visible',t.id===id&&t.help.classList.contains('visible'))});currentTarget=tab.url;
   $('address').value=prettyUrl(tab.url);$('currentUrl').textContent=tab.url==='about:blank'?'New tab':prettyUrl(tab.url);updateViewerNav();
   $('browserPane').style.display='flex';$('crumbText').textContent='Browser';renderTabs();
 }
 function closeTab(id){
   const index=tabs.findIndex(t=>t.id===id);if(index<0)return;
-  const [tab]=tabs.splice(index,1);tab.view.remove();tab.placeholder.remove();
+  const [tab]=tabs.splice(index,1);if(tab.helpTimer)clearTimeout(tab.helpTimer);tab.view.remove();tab.placeholder.remove();tab.help.remove();
   if(!tabs.length){createTab(true);return}
   if(activeTabId===id)switchTab(tabs[Math.max(0,index-1)].id);else renderTabs();
 }
@@ -203,7 +205,9 @@ function setTarget(url,push=true){
   const tab=activeTab()||createTab(true);currentTarget=url;tab.url=url;tab.title=tabLabel(url);$('address').value=prettyUrl(url);$('currentUrl').textContent=prettyUrl(url);
   $('browserPane').style.display='flex';$('results').innerHTML='';$('blankPane').style.display='none';tab.placeholder.hidden=true;tab.view.hidden=false;
   if(push){tab.history.splice(tab.historyIndex+1);tab.history.push(url);tab.historyIndex=tab.history.length-1;}
-  tab.view.src=url;updateTabLabel(tab);renderTabs();updateViewerNav();addActivity(url);
+  if(tab.helpTimer)clearTimeout(tab.helpTimer);tab.help.classList.remove('visible');
+  tab.view.src=url;tab.helpTimer=setTimeout(()=>{if(tab.url===url&&tab.url!=='about:blank')tab.help.classList.add('visible')},7000);
+  updateTabLabel(tab);renderTabs();updateViewerNav();addActivity(url);
 }
 function addActivity(url){const host=url.replace(/^https?:\/\//,'').split('/')[0];const el=document.createElement('div');el.className='activity-item';const dot=document.createElement('i');el.append(dot,document.createTextNode(host));$('activity').prepend(el);while($('activity').children.length>5)$('activity').lastElementChild.remove()}
 function showHome(){$('blankPane').style.display='none';$('homePane').style.display='grid';$('browserPane').style.display='none';$('address').value='';$('crumbText').textContent='Home';exitViewerFullscreen()}
