@@ -191,14 +191,46 @@ function renderTabs(){
 function createTab(activate=true){
   const id=nextTabId++;
   const frame=document.createElement(window.joeblockDesktop?'webview':'iframe');frame.className='joeblock-frame';frame.title='Website viewer';frame.src='about:blank';frame.hidden=true;
-  if(window.joeblockDesktop){frame.setAttribute('allowpopups','');frame.setAttribute('webpreferences','contextIsolation=yes, nodeIntegration=no');}
-  else{frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture';}
+  if(window.joeblockDesktop){
+    // Use a real Chromium WebView in the desktop companion, not an iframe.
+    // A persistent partition keeps supported site sign-ins across launches.
+    frame.setAttribute('partition','persist:joeblock-sites');
+    frame.setAttribute('allowpopups','');
+    frame.setAttribute('webpreferences','contextIsolation=yes, nodeIntegration=no, sandbox=yes');
+  } else {
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    frame.allow='fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture';
+  }
   const placeholder=document.createElement('div');placeholder.className='web-placeholder';placeholder.innerHTML='<div><strong>JoeBlock web viewer</strong><span>This website may block embedded viewing. You can still open it in a new browser tab.</span><br><button type="button">Open website in browser ↗</button></div>';placeholder.hidden=true;placeholder.querySelector('button').addEventListener('click',()=>{const t=tabs.find(x=>x.id===id);if(t&&t.url&&t.url!=='about:blank')window.open(t.url,'_blank','noopener,noreferrer')});
   const help=document.createElement('div');help.className='embed-help';help.innerHTML='<div><strong>Page not showing?</strong><span>Some websites block embedded viewing. Open the site in a regular browser tab instead.</span></div><button type="button">Open in browser ↗</button>';
   help.querySelector('button').addEventListener('click',()=>{const t=tabs.find(x=>x.id===id);if(t&&t.url&&t.url!=='about:blank')window.open(t.url,'_blank','noopener,noreferrer')});
   const tab={id,url:'about:blank',title:'New tab',view:frame,placeholder,help,helpTimer:null,history:[],historyIndex:-1};
   frame.addEventListener(window.joeblockDesktop?'did-finish-load':'load',()=>{if(tab.id===activeTabId){$('currentUrl').textContent=prettyUrl(tab.url)||'New tab';updateViewerNav()}});
-  if(window.joeblockDesktop){frame.addEventListener('did-fail-load',event=>{if(event.errorCode!==-3){tab.help.classList.add('visible')}});}
+  if(window.joeblockDesktop){
+    frame.addEventListener('did-fail-load',event=>{
+      // -3 is ERR_ABORTED and commonly occurs during redirects/navigation.
+      if(event.errorCode!==-3){
+        tab.help.querySelector('strong').textContent='This page could not load';
+        tab.help.querySelector('span').textContent='The embedded browser reported a loading error. Try reloading or opening the site in your regular browser.';
+        tab.help.classList.add('visible');
+      }
+    });
+    frame.addEventListener('did-stop-loading',()=>{
+      if(tab.helpTimer){clearTimeout(tab.helpTimer);tab.helpTimer=null;}
+      if(tab.id===activeTabId) $('currentUrl').textContent=prettyUrl(tab.url)||'New tab';
+    });
+    frame.addEventListener('page-title-updated',event=>{
+      if(event.title){tab.title=event.title;updateTabLabel(tab);if(tab.id===activeTabId)$('currentUrl').textContent=event.title;}
+    });
+    frame.addEventListener('did-navigate',event=>{
+      if(event.url && event.url!=='about:blank'){
+        tab.url=event.url;
+        if(tab.historyIndex>=0)tab.history[tab.historyIndex]=event.url;
+        if(tab.id===activeTabId){currentTarget=event.url;$('address').value=prettyUrl(event.url);$('currentUrl').textContent=prettyUrl(event.url);}
+        updateTabLabel(tab);renderTabs();
+      }
+    });
+  }
   stack.append(frame,placeholder,help);tabs.push(tab);renderTabs();if(activate)switchTab(id);return tab;
 }
 function switchTab(id){
@@ -218,7 +250,12 @@ function setTarget(url,push=true){
   $('browserPane').style.display='flex';$('results').innerHTML='';$('blankPane').style.display='none';tab.placeholder.hidden=true;tab.view.hidden=false;
   if(push){tab.history.splice(tab.historyIndex+1);tab.history.push(url);tab.historyIndex=tab.history.length-1;}
   if(tab.helpTimer)clearTimeout(tab.helpTimer);tab.help.classList.remove('visible');
-  tab.view.src=url;tab.helpTimer=setTimeout(()=>{if(tab.url===url&&tab.url!=='about:blank')tab.help.classList.add('visible')},7000);
+  tab.view.src=url;
+  // Native WebView reports real load failures. The timeout fallback is only
+  // for the hosted iframe, where cross-origin load errors cannot be inspected.
+  if(!window.joeblockDesktop){
+    tab.helpTimer=setTimeout(()=>{if(tab.url===url&&tab.url!=='about:blank')tab.help.classList.add('visible')},7000);
+  }
   updateTabLabel(tab);renderTabs();updateViewerNav();addActivity(url);
 }
 function addActivity(url){const host=url.replace(/^https?:\/\//,'').split('/')[0];const el=document.createElement('div');el.className='activity-item';const dot=document.createElement('i');el.append(dot,document.createTextNode(host));$('activity').prepend(el);while($('activity').children.length>5)$('activity').lastElementChild.remove()}
