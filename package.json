@@ -1,0 +1,21 @@
+{
+  "name": "joeblock-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JoeBlock browser-based web workspace",
+  "main": "main.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:web": "node server.js",
+    "start:desktop": "electron ."
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "electron": "^36.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
