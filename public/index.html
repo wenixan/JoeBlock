@@ -78,6 +78,13 @@ body.viewer-open{overflow:hidden}
 @media(max-width:1050px){.workspace{grid-template-columns:1fr}.rightcol{display:grid;grid-template-columns:1fr 1fr}.rightcol .panel{min-height:200px}}
 @media(max-width:720px){.app{grid-template-columns:1fr;padding:9px}.sidebar{position:relative;top:auto;height:auto;min-height:0;padding:10px 12px;border-radius:17px}.brand{padding:2px 5px 10px}.sidebar .side-label,.sidebar .side-card,.sidebar .profile{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;width:auto;padding:9px 11px;font-size:11px}.nav button.active{box-shadow:inset 0 -2px #70eaff}.ico{width:auto}.topbar{min-height:52px}.crumb{display:none}.topsearch{margin-left:0}.workspace{display:flex;flex-direction:column}.rightcol{display:flex}.tiles{grid-template-columns:repeat(3,1fr)}.welcome{padding:18px}.welcome h1{font-size:30px}.footer{text-align:center}}
 @media(max-width:430px){.tiles{grid-template-columns:1fr 1fr}.tile:last-child{display:none}.datepill{display:none}.searchform .primary{padding:0 12px}.top-actions .round:nth-child(2){display:none}}
+
+/* Final embed fallback override: keep this after all viewer styles. */
+#webviewStack .embed-help{position:absolute;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;padding:30px;background:radial-gradient(circle at 50% 38%,#092331 0,#090d18 55%,#05070d 100%);border:0;color:#b9c8df;font-size:13px}
+#webviewStack .embed-help.visible{display:flex}
+#webviewStack .embed-help strong{display:block;color:#f1f7ff;font-size:19px;margin:0 0 9px}
+#webviewStack .embed-help span{display:block;max-width:440px;color:#9fb1ca;line-height:1.6}
+#webviewStack .embed-help button{margin-top:18px;border:1px solid #25eaff55;border-radius:9px;padding:11px 16px;background:#00dfff12;color:#8df7ff;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
