@@ -17,6 +17,7 @@ function createWindow() {
       // Electron's embedded <webview> creates a separate webContents for the
       // destination site. It avoids the iframe X-Frame-Options restriction.
       webviewTag: true,
+      preload: path.join(__dirname, "desktop-preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true
